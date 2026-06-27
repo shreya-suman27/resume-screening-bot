@@ -1,0 +1,145 @@
+{
+  "name": "Daily_Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7f9260cc-f991-46e0-8373-864ffab60187",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1npNauxgJu-Ajj7g1vZSoQP54yHXr0pblPwZW4-LT7aw",
+          "mode": "list",
+          "cachedResultName": "Resume Screening Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1npNauxgJu-Ajj7g1vZSoQP54yHXr0pblPwZW4-LT7aw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1npNauxgJu-Ajj7g1vZSoQP54yHXr0pblPwZW4-LT7aw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e6f187e1-f582-4cd2-a5c3-d544fa02a4ba",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "n0gjdgvQnkNgRSYR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst today = new Date().toDateString();\n\n// Filter only today's rows\nconst todayRows = rows.filter(row => {\n  const rowDate = new Date(row.json.Timestamp).toDateString();\n  return rowDate === today;\n});\n\n// Sort by score descending\ntodayRows.sort((a, b) => b.json.Score - a.json.Score);\n\n// Build summary message\nlet message = `📋 Daily Screening Summary\\n`;\nmessage += `📅 ${today} | ${todayRows.length} resumes screened\\n\\n`;\n\ntodayRows.forEach((row, index) => {\n  const emoji = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;\n  message += `${emoji} ${row.json['Candidate Name']} — ${row.json.Score}/100 ${row.json.Recommendation}\\n`;\n});\n\nconst strong = todayRows.filter(r => r.json.Recommendation === 'Strong Match').length;\nmessage += `\\n✅ ${strong} candidates recommended for interview`;\n\nreturn [{ json: { message } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "8786c65c-f39c-484c-b52f-f1d4e7c3a011",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "1977131463",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "d51e8d51-02e8-4d65-a161-75cf3e8e617b",
+      "name": "Send a text message",
+      "webhookId": "976cfc03-5eb5-4af8-9563-b03300d14938",
+      "credentials": {
+        "telegramApi": {
+          "id": "MpGLYRUslng4mK7m",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "7f16bed2-f99f-48b4-8c43-9d94950a0518",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "afbed8fe307946793578b3fb609cc63f970bef06410384baa429930c73c18848"
+  },
+  "nodeGroups": [],
+  "id": "7pLjUP3L0AhtkZcN",
+  "tags": []
+}
